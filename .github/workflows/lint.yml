@@ -63,7 +63,10 @@ jobs:
     steps:
       - name: install test dependencies
         run: |
-          pacman -Sy --noconfirm --needed \
+          # -Syu, never -Sy: the image lags the mirrors, and installing onto it
+          # without upgrading is a partial upgrade. openssl 4.1.0 against an
+          # image built with openssl 3 failed this job on 2026-11-20.
+          pacman -Syu --noconfirm --needed \
             git gcc e2fsprogs util-linux libarchive pacman-contrib
       # A commit, not a tag: this repository of all repositories should not build
       # from a pointer upstream can move. v4.4.0.
