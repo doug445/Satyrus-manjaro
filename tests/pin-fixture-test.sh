@@ -194,6 +194,10 @@
 #   105. a backup never lands in /etc/logrotate.d, where logrotate would parse it,
 #        and two in one second do not overwrite each other
 #   106. the drift audit covers the timer
+#   107. a dependency the repos carry only at a version that does not meet the
+#        constraint, with no AUR package of that name, is reported as that:
+#        the constraint and the repo version, not "NOT in the AUR index"; the
+#        removal hint appears only when nothing installed requires the package
 #
 # Run:  bash tests/pin-fixture-test.sh
 # Requires: bash >= 4, git, curl (with file:// support), awk, coreutils.
@@ -237,9 +241,12 @@ export PATH="$WORK/shim:$BIN:$PATH"
 # pacman stub. aur-pin-check asks it these questions and nothing else:
 #   -Si <pkg>   → is this package in a binary repo? (then it is not our problem)
 #   -T / -Sddp  → is a dependency met by an installed / a repo package? (--deps)
-#   -Qq / -Qdtq → is it installed, and is it an orphan? (triage hints only)
+#   -Qq / -Qdtq / -Qtq → is it installed, an orphan, required by nothing?
+#                (triage hints only)
 # $WORK/repo-pkgs, $WORK/installed and $WORK/orphans drive the answers; a
-# dependency is judged by its name, version constraint ignored.
+# dependency is judged by its name, version constraint ignored -- except for a
+# name in $WORK/repo-vers ("name version"): the repos carry it at that version,
+# which meets the bare name and no versioned constraint (case 107).
 cat > "$WORK/shim/pacman" <<'SHIM'
 #!/bin/bash
 last="${*: -1}"; dname="${last%%[<>=]*}"
@@ -247,10 +254,17 @@ case "$1" in
   -Si)   grep -qxF -- "$last" "$WORK_REPO_PKGS" 2>/dev/null && { echo "Repository : extra"; exit 0; }; exit 1 ;;
   -Sg)   grep -qxF -- "$last" "$WORK_GROUPS" 2>/dev/null && { echo "$last member"; exit 0; }; exit 1 ;;
   -T)    grep -qxF -- "$dname" "$WORK_INSTALLED" 2>/dev/null && exit 0; exit 127 ;;
-  -Sddp) grep -qxF -- "$dname" "$WORK_REPO_PKGS" 2>/dev/null && exit 0
+  -Sddp) ver=$(awk -v n="$dname" '$1 == n { print $2; exit }' "$WORK_REPO_VERS" 2>/dev/null)
+         if [[ -n "$ver" ]]; then
+             [[ "$last" == "$dname" ]] || exit 1
+             [[ "$*" == *--print-format* ]] && echo "$dname $ver"
+             exit 0
+         fi
+         grep -qxF -- "$dname" "$WORK_REPO_PKGS" 2>/dev/null && exit 0
          grep -qxF -- "$dname" "$WORK_GROUPS" 2>/dev/null && exit 0; exit 1 ;;
   -Qq)   grep -qxF -- "$last" "$WORK_INSTALLED" 2>/dev/null && { echo "$last"; exit 0; }; exit 1 ;;
   -Qdtq) cat "$WORK_ORPHANS" 2>/dev/null; exit 0 ;;
+  -Qtq)  cat "$WORK_UNREQUIRED" 2>/dev/null; exit 0 ;;
   -U)    printf '%s\n' "$*" >> "$WORK_PACMAN_LOG"; exit 0 ;;
   *)     exit 1 ;;
 esac
@@ -258,6 +272,8 @@ SHIM
 chmod +x "$WORK/shim/pacman"
 export WORK_REPO_PKGS="$WORK/repo-pkgs" WORK_INSTALLED="$WORK/installed" WORK_ORPHANS="$WORK/orphans"
 export WORK_GROUPS="$WORK/groups"; : > "$WORK_GROUPS"
+export WORK_REPO_VERS="$WORK/repo-vers" WORK_UNREQUIRED="$WORK/unrequired"
+: > "$WORK_REPO_VERS"; : > "$WORK_UNREQUIRED"
 export WORK_PACMAN_LOG="$WORK/pacman.log"
 : > "$WORK_REPO_PKGS"; : > "$WORK_INSTALLED"; : > "$WORK_ORPHANS"; : > "$WORK_PACMAN_LOG"
 # aurinstall reads PKGDEST from makepkg.conf the way chrootbuild does: the
@@ -1876,6 +1892,44 @@ out=$(HOME="$FAKEHOME" bash "$HERE/../audit-drift.sh" 2>&1)
 grep -q 'systemd/user/safeup-drift-audit.timer' <<<"$out" \
     && pass "the drift audit looks at the timer" \
     || fail "the timer is outside the drift audit: $out"
+
+# =============================================================================
+echo "== 107. a dependency the repos carry, but too old =="
+# =============================================================================
+# 2026-12-08, for real: lib32-flex 2.7.15 depends on flex>=2.7.15, Manjaro core
+# had flex 2.6.10, and the gate said flex was "NOT in the AUR index" and that
+# "no repo package satisfies it" -- true of the constraint, wrong about the name.
+srcinfo verdep-top "https://example.invalid/verdep-top.tar.gz"
+printf '\tdepends = verdep>=2.7.15\n' >> "$WORK/srcinfo/verdep-top.SRCINFO"
+rpc verdep-top 1
+rpc verdep 0
+echo 'verdep 2.6.10-1' > "$WORK_REPO_VERS"
+echo verdep-top > "$WORK_INSTALLED"; echo verdep-top > "$WORK_UNREQUIRED"
+rc=$(check --deps verdep-top)
+if [[ $rc == 1 ]] && grep -qF 'verdep-top needs verdep>=2.7.15' "$WORK/out" \
+   && grep -qF 'the repos carry verdep 2.6.10-1' "$WORK/out" \
+   && ! grep -q 'NOT in the AUR index' "$WORK/out"; then
+    pass "a too-old repo dependency names the constraint and the repo version"
+else
+    fail "a too-old repo dependency was misreported (rc=$rc): $(cat "$WORK/out")"
+fi
+grep -qF 'pacman -Rns verdep-top' "$WORK/out" \
+    && pass "removal is suggested when nothing installed requires the dependent" \
+    || fail "no removal hint for an unrequired dependent: $(cat "$WORK/out")"
+
+: > "$WORK_UNREQUIRED"
+rc=$(check --deps verdep-top)
+[[ $rc == 1 ]] && ! grep -q 'pacman -Rns' "$WORK/out" \
+    && pass "no removal hint when something installed requires the dependent" \
+    || fail "removal suggested for a required package (rc=$rc): $(cat "$WORK/out")"
+
+# The same constraint on a name no repo carries at all is the old case.
+: > "$WORK_REPO_VERS"
+rc=$(check --deps verdep-top)
+[[ $rc == 1 ]] && grep -qF 'verdep (a dependency of verdep-top): NOT in the AUR index' "$WORK/out" \
+    && pass "a versioned dependency no repo carries is still 'NOT in the AUR index'" \
+    || fail "a missing versioned dependency was misreported (rc=$rc): $(cat "$WORK/out")"
+: > "$WORK_INSTALLED"
 
 echo ""
 echo "==================================================="

@@ -643,14 +643,27 @@ dep_met() {
     LC_ALL=C pacman -Sddp --noconfirm --print-format '%n' -- "$1" >/dev/null 2>&1
 }
 
+# What the repos carry under a dependency's bare name, as "name version", or
+# nothing. Asked only once dep_met has said no to the full constraint, so an
+# answer here means the name is there and the version is not. A group is not
+# an answer: -Sddp would list its members.
+repo_carries() {
+    if pacman -Sg -- "$1" >/dev/null 2>&1 && ! pacman -Si -- "$1" >/dev/null 2>&1; then
+        return 0
+    fi
+    LC_ALL=C pacman -Sddp --noconfirm --print-format '%n %v' -- "$1" 2>/dev/null | sed -n 1p | clean
+}
+
 # The work queue. Names given on the command line, plus — with --deps — the
 # AUR dependencies found while checking them. queue_aur marks the entries that
 # are built from the AUR whatever the repos carry; queue_for names the package
-# a dependency was found under, for the error message.
+# a dependency was found under, and queue_dep the constraint it was found as,
+# for the error message.
 queue=("$@")
 queue_aur=()
 queue_for=()
-for _ in "$@"; do queue_aur+=("$from_aur"); queue_for+=(""); done
+queue_dep=()
+for _ in "$@"; do queue_aur+=("$from_aur"); queue_for+=(""); queue_dep+=(""); done
 declare -A seen=()
 
 fail=0
@@ -675,8 +688,23 @@ for (( qi = 0; qi < ${#queue[@]}; qi++ )); do
     else
         base=$(aur_pkgbase "$pkg"); where=$?
         if (( where == 1 )); then
-            if [[ -n "${queue_for[qi]}" ]]; then
-                echo "[pin-check] ERROR $pkg (a dependency of ${queue_for[qi]}): NOT in the AUR index." >&2
+            parent=${queue_for[qi]}
+            have=""
+            [[ -n "$parent" && "${queue_dep[qi]}" != "$pkg" ]] && have=$(repo_carries "$pkg")
+            if [[ -n "$have" ]]; then
+                # The repos have the name, at a version the constraint rules
+                # out, and the AUR cannot step in. Saying the name is missing
+                # sends you hunting for a package that is right there.
+                printf '[pin-check] ERROR %s needs %s, which nothing can satisfy yet:\n' \
+                    "$parent" "${queue_dep[qi]}" | clean >&2
+                printf '    the repos carry %s, and the AUR has no package named %s.\n' "$have" "$pkg" | clean >&2
+                echo "    Usually the repos are behind the AUR; this clears when they catch up." >&2
+                if pacman -Qq -- "$parent" >/dev/null 2>&1 \
+                   && pacman -Qtq 2>/dev/null | grep -qxF -- "$parent"; then
+                    echo "    Nothing installed requires $parent; removing it ('pacman -Rns $parent') also clears this." >&2
+                fi
+            elif [[ -n "$parent" ]]; then
+                echo "[pin-check] ERROR $pkg (a dependency of $parent): NOT in the AUR index." >&2
                 echo "    no repo package satisfies it and the AUR has no package by that name." >&2
                 echo "    If an AUR package PROVIDES it, install that one first, then retry." >&2
             else
@@ -722,7 +750,7 @@ for (( qi = 0; qi < ${#queue[@]}; qi++ )); do
             dep_met "$dep" && continue
             dname="${dep%%[<>=]*}"
             [[ -n "${seen[$dname]:-}" ]] && continue
-            queue+=("$dname"); queue_aur+=(1); queue_for+=("$pkg")
+            queue+=("$dname"); queue_aur+=(1); queue_for+=("$pkg"); queue_dep+=("$dep")
         done < <(awk -v arch="$(uname -m)" '
             { sub(/^[[:space:]]+/, ""); p = index($0, " = "); if (!p) next
               key = substr($0, 1, p - 1); sub("_" arch "$", "", key)
