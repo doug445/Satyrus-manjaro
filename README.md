@@ -4,7 +4,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Free and open source](https://img.shields.io/badge/Free%20and%20open%20source-brightgreen.svg)](LICENSE)
 [![Shell: bash](https://img.shields.io/badge/shell-bash-4EAA25.svg)](#requirements)
-[![Tests: 271](https://img.shields.io/badge/tests-271%20passing-brightgreen.svg)](#testing)
+[![Tests: 275](https://img.shields.io/badge/tests-275%20passing-brightgreen.svg)](#testing)
 [![Audited: 2.0.0](https://img.shields.io/badge/full%20adversarial%20audit-2.0.0-blue.svg)](AUDIT.md)
 [![No runtime deps](https://img.shields.io/badge/runtime%20deps-pacman%20%2B%20coreutils-lightgrey.svg)](#requirements)
 
@@ -35,7 +35,7 @@ Manjaro is infamous for its "two-week delay" on syncing upstream Arch packages�
 **Satyrus-manjaro** is the mentor that fixes the stutter. It bypasses the artificial delays and dependency fractures, forcing Manjaro to correctly resolve, build, and articulate AUR packages without breaking the system.
 
 It is six short bash scripts, no daemon, no runtime dependency beyond pacman,
-coreutils, binutils and fakeroot, and 271 tests in CI, 118 of which run real
+coreutils, binutils and fakeroot, and 275 tests in CI, 118 of which run real
 `pacman` transactions on a loop device — plus an integration suite that runs
 on a real Manjaro install, against the real `chrootbuild` and the live AUR.
 2.0.0 is the result of a full adversarial audit: see [AUDIT.md](AUDIT.md).
@@ -512,11 +512,11 @@ packages installed by that package manager.
 
 ## Testing
 
-Three suites. Two are hermetic — 271 assertions, run in CI on every push. The
+Three suites. Two are hermetic — 275 assertions, run in CI on every push. The
 third is the opposite on purpose: it runs on a real Manjaro install.
 
 ```bash
-bash tests/pin-fixture-test.sh            # 153 assertions — no root, no disk, no network
+bash tests/pin-fixture-test.sh            # 157 assertions — no root, no disk, no network
 sudo bash tests/loopback-core-test.sh     # 118 assertions — root; touches no real disk
 bash tests/manjaro-integration-test.sh    # 12 assertions — Manjaro only; no root, changes nothing
 bash tests/manjaro-integration-test.sh --build   # 15 — adds one real chroot build (sudo)

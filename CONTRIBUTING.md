@@ -55,7 +55,7 @@ Run what CI runs:
 
 ```bash
 shellcheck -S warning $(git ls-files '*.sh') bin/*
-bash tests/pin-fixture-test.sh            # expect 153 passed, 0 failed
+bash tests/pin-fixture-test.sh            # expect 157 passed, 0 failed
 sudo bash tests/loopback-core-test.sh     # expect 118 passed, 0 failed
 ```
 
