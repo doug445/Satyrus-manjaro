@@ -13,16 +13,16 @@
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Satyrus-manjaro">
 <meta property="og:title" content="Satyrus-manjaro: use the AUR on Manjaro without breaking your system">
-<meta property="og:description" content="pacman and yay wrappers that close the three failures behind most Manjaro AUR breakage: partial upgrades, stale sonames, and unpinned or unverified sources. 271 tests, full adversarial audit.">
+<meta property="og:description" content="pacman and yay wrappers that close the three failures behind most Manjaro AUR breakage: partial upgrades, stale sonames, and unpinned or unverified sources. 275 tests, full adversarial audit.">
 <meta property="og:url" content="https://doug445.github.io/Satyrus-manjaro/">
 <meta property="og:image" content="https://doug445.github.io/Satyrus-manjaro/card.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Satyrus-manjaro: use the AUR on Manjaro without breaking your system. Partial-upgrade guard, soname rebuild scan, pinned sources, chrootbuild, 271 tests, audited.">
+<meta property="og:image:alt" content="Satyrus-manjaro: use the AUR on Manjaro without breaking your system. Partial-upgrade guard, soname rebuild scan, pinned sources, chrootbuild, 275 tests, audited.">
 <meta property="og:locale" content="en_GB">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Satyrus-manjaro: use the AUR on Manjaro without breaking your system">
-<meta name="twitter:description" content="pacman and yay wrappers that close the three failures behind most Manjaro AUR breakage: partial upgrades, stale sonames, and unpinned or unverified sources. 271 tests, full adversarial audit.">
+<meta name="twitter:description" content="pacman and yay wrappers that close the three failures behind most Manjaro AUR breakage: partial upgrades, stale sonames, and unpinned or unverified sources. 275 tests, full adversarial audit.">
 <meta name="twitter:image" content="https://doug445.github.io/Satyrus-manjaro/card.png">
 <script type="application/ld+json">
 {
@@ -40,8 +40,8 @@
       "description": "pacman and yay wrappers for Manjaro: a partial-upgrade guard for foreign repositories, a post-upgrade scan for AUR packages broken by a library or python bump, a pinning policy for PKGBUILD VCS sources and unverified downloads, and chroot builds via manjaro-chrootbuild.",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Manjaro Linux",
-      "softwareVersion": "2.0.0",
-      "dateModified": "2026-11-05",
+      "softwareVersion": "2.1.0",
+      "dateModified": "2026-12-08",
       "isAccessibleForFree": true,
       "image": "https://doug445.github.io/Satyrus-manjaro/card.png",
       "license": "https://opensource.org/licenses/MIT",
@@ -86,7 +86,7 @@
       three failures behind almost every Manjaro AUR disaster: the <strong>partial upgrade</strong>
       caused by Manjaro's lag behind Arch, the <strong>stale-soname breakage</strong> after Manjaro
       catches up, and the <strong>unpinned source</strong> that builds something other than
-      what you reviewed. No daemon. 271 tests, 118 of them real <code>pacman</code> transactions,
+      what you reviewed. No daemon. 275 tests, 118 of them real <code>pacman</code> transactions,
       plus an integration suite run on a real Manjaro install.
     </p>
     <div class="cta">
@@ -95,7 +95,7 @@
       <a class="btn" href="https://github.com/doug445/Satyrus-manjaro#what-this-does-not-do">What it does not do</a>
     </div>
     <ul class="facts" aria-label="At a glance">
-      <li>v2.0.0</li><li>Free and open source</li><li>MIT</li><li>bash only</li><li>271 tests</li><li>Full adversarial audit</li><li>manjaro-chrootbuild</li>
+      <li>v2.1.0</li><li>Free and open source</li><li>MIT</li><li>bash only</li><li>275 tests</li><li>Full adversarial audit</li><li>manjaro-chrootbuild</li>
       <li>Not affiliated with Manjaro</li>
     </ul>
   </div>
@@ -132,7 +132,17 @@
   </tbody>
 </table></div>
 
-<h2 id="new">New in 2.0.0</h2>
+<h2 id="new">New in 2.1.0</h2>
+<p>
+  <strong>A dependency the repos carry, but too old, is named as that.</strong> When an AUR upgrade needs
+  a newer version of a repo package than Manjaro ships yet (<code>lib32-flex</code> needing
+  <code>flex&gt;=2.7.15</code> against core's 2.6.10), <code>aur-pin-check</code> used to call the
+  dependency "NOT in the AUR index". It now gives the constraint and the version the repos carry, says it
+  clears when the repos catch up, and suggests removing the dependent only when nothing installed needs it.
+  <a href="https://github.com/doug445/Satyrus-manjaro/releases/tag/v2.1.0">Release notes</a>.
+</p>
+
+<h2 id="new-2-0-0">New in 2.0.0</h2>
 <p>
   2.0.0 is the result of a <strong>full adversarial audit</strong> by Claude Opus 5.5 at maximum effort
   ("Opus Max"). It found <strong>63 defects</strong>, 3 of them critical and 18 high, every one reproduced
