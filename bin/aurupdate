@@ -10,6 +10,13 @@
 # A pin is not a review. A hostile maintainer can do anything in build(), so
 # the suite's ~/.config/yay/config.json keeps yay's PKGBUILD diff menu ON
 # (diffmenu=true): read what changed before it builds.
+#
+# Usage:
+#   aurupdate                    # check, then upgrade
+#   aurupdate --ignore=foo ...   # every option goes to yay; join a value with =
+#
+# Exit: 0 nothing pending; 1 refused, or the AUR could not be asked; 2 usage
+#       error, or no yay; otherwise yay's own status.
 
 set -uo pipefail
 
@@ -18,6 +25,9 @@ set -uo pipefail
 # reach -Qua as well, or the set it adds is one nothing looked at.
 for a in "$@"; do
     case "$a" in
+        # Not yay's: `yay -Qua --help` prints a help text, and its words were
+        # then pin-checked as the names of pending packages.
+        -h|--help) sed -n '2,/^$/p' "$0" | sed 's/^# \?//'; exit 0 ;;
         -*) ;;
         *) echo "[aurupdate] takes no package names ('$a'): use aurinstall for that" >&2; exit 2 ;;
     esac

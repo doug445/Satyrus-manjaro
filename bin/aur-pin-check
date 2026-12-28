@@ -125,6 +125,7 @@ while (( $# > 0 )); do
         --deps)     walk_deps=1; shift ;;
         --from-aur) from_aur=1; shift ;;
         --pkgbase)  name_is_base=1; shift ;;
+        -h|--help)  sed -n '2,/^$/p' "$0" | sed 's/^# \?//'; exit 0 ;;
         --)         shift; break ;;
         -*)         echo "aur-pin-check: unknown option: $1" >&2; exit 2 ;;
         *)          break ;;
