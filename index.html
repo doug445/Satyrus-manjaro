@@ -40,8 +40,8 @@
       "description": "pacman and yay wrappers for Manjaro: a partial-upgrade guard for foreign repositories, a post-upgrade scan for AUR packages broken by a library or python bump, a pinning policy for PKGBUILD VCS sources and unverified downloads, and chroot builds via manjaro-chrootbuild.",
       "applicationCategory": "UtilitiesApplication",
       "operatingSystem": "Manjaro Linux",
-      "softwareVersion": "2.1.0",
-      "dateModified": "2026-12-08",
+      "softwareVersion": "2.2.0",
+      "dateModified": "2026-12-28",
       "isAccessibleForFree": true,
       "image": "https://doug445.github.io/Satyrus-manjaro/card.png",
       "license": "https://opensource.org/licenses/MIT",
@@ -95,7 +95,7 @@
       <a class="btn" href="https://github.com/doug445/Satyrus-manjaro#what-this-does-not-do">What it does not do</a>
     </div>
     <ul class="facts" aria-label="At a glance">
-      <li>v2.1.0</li><li>Free and open source</li><li>MIT</li><li>bash only</li><li>275 tests</li><li>Full adversarial audit</li><li>manjaro-chrootbuild</li>
+      <li>v2.2.0</li><li>Free and open source</li><li>MIT</li><li>bash only</li><li>275 tests</li><li>Full adversarial audit</li><li>manjaro-chrootbuild</li>
       <li>Not affiliated with Manjaro</li>
     </ul>
   </div>
@@ -132,7 +132,16 @@
   </tbody>
 </table></div>
 
-<h2 id="new">New in 2.1.0</h2>
+<h2 id="new">New in 2.2.0</h2>
+<p>
+  <strong>Man pages for every command.</strong> Start with <code>man satyrus-manjaro</code>, or read one
+  without installing anything: <code>man ./man/safeup.8</code>. <code>deploy.sh</code> installs them.
+  <code>aurupdate --help</code> and <code>aur-pin-check --help</code> now print their help; the first used
+  to report a refused package instead.
+  <a href="https://github.com/doug445/Satyrus-manjaro/releases/tag/v2.2.0">Release notes</a>.
+</p>
+
+<h2 id="new-2-1-0">New in 2.1.0</h2>
 <p>
   <strong>A dependency the repos carry, but too old, is named as that.</strong> When an AUR upgrade needs
   a newer version of a repo package than Manjaro ships yet (<code>lib32-flex</code> needing
