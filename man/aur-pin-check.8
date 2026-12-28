@@ -1,0 +1,121 @@
+.\" Satyrus-manjaro - https://github.com/doug445/Satyrus-manjaro
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH AUR\-PIN\-CHECK 8 2026-12-28 "Satyrus-manjaro" "Satyrus-manjaro Manual"
+.SH NAME
+aur\-pin\-check \- refuse AUR packages whose sources can change
+.SH SYNOPSIS
+\fBaur\-pin\-check\fR [\fB\-\-deps\fR] [\fB\-\-from\-aur\fR] [\fB\-\-pkgbase\fR]
+\fIPACKAGE\fR...
+.br
+\fBaur\-pin\-check \-\-help\fR
+.SH DESCRIPTION
+\fBaur\-pin\-check\fR reads what an AUR package downloads, and refuses the package if the
+same PKGBUILD could build something else tomorrow. \fBaurinstall\fR(8),
+\fBaurupdate\fR(8) and \fBaur\-rebuild\-check\fR(8) run it before they build. You can also
+run it yourself. It needs no root and installs nothing.
+.PP
+It reads the \fI.SRCINFO\fR and the PKGBUILD from the AUR as text. Nothing in them is
+executed. If all is well, it prints nothing.
+.SS What is accepted
+.TP
+A source from version control
+It must name one fixed revision: \fB#commit=\fR with the full 40 digits for git (or also
+64 for fossil), \fB#revision=\fR with the full 40 digits for hg, or \fB#revision=\fR with
+the number for svn and bzr. A tag or a branch is refused, because both can be moved.
+For a tag there is the allowlist, see below.
+.TP
+Any other download
+It must have a real checksum, or a signature listed with it. \fBSKIP\fR is not a
+checksum, and \fBcksums\fR does not count.
+.TP
+A file in the AUR repository itself
+It is not a download, and not checked.
+.PP
+The PKGBUILD must also agree with its \fI.SRCINFO\fR on all sources, checksums and signing
+keys. If not, the package is refused.
+.PP
+A package that cannot be looked up or read is an error, and never passes.
+.SH OPTIONS
+.TP
+\fB\-\-deps\fR
+Also check every AUR package that the build would bring in.
+.TP
+\fB\-\-from\-aur\fR
+Check a name even if a repository has it. Without this option such a name is skipped,
+because \fByay \-S\fR takes it from the repository.
+.TP
+\fB\-\-pkgbase\fR
+The names are package bases, and are not looked up in the index of the AUR.
+\fBaurinstall\fR uses this for the copies that it is about to build.
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print a help text.
+.SH ALLOWLIST
+Some packages use a tag, and will not change that. If you have reviewed such a tag, you
+can add it to \fI/etc/aur\-pin\-check/allowlist.conf\fR, one per line:
+.PP
+.RS 4
+.EX
+\fIPKGBASE\fR  \fISOURCE\fR  \fIID\fR
+.EE
+.RE
+.TP
+\fIPKGBASE\fR
+the package base, as in the \fI.SRCINFO\fR
+.TP
+\fISOURCE\fR
+the source exactly as in the \fI.SRCINFO\fR, without a \fIname\fR\fB::\fR in front. It has
+the form \fBgit+\fR\fIURL\fR\fB#tag=\fR\fITAG\fR; nothing else can be allowed.
+.TP
+\fIID\fR
+the 40 digits that the tag has now, from
+\fBgit ls\-remote \-\-tags\fR \fIURL\fR \fBrefs/tags/\fR\fITAG\fR
+.PP
+The tag is looked up again at every check. If it has moved, the package is refused.
+Lines that begin with \fB#\fR are comments. A download without a checksum cannot be
+allowed here.
+.SH EXIT STATUS
+.TP
+0
+All sources are fixed or verified.
+.TP
+1
+A package was refused, or could not be checked.
+.TP
+2
+Wrong usage.
+.SH ENVIRONMENT
+.TP
+\fBAUR_PIN_ALLOWLIST\fR
+Another file in place of \fI/etc/aur\-pin\-check/allowlist.conf\fR.
+.SH FILES
+.TP
+\fI/etc/aur\-pin\-check/allowlist.conf\fR
+The allowlist. An update of Satyrus\-manjaro does not touch your entries.
+.SH EXAMPLES
+Check a package and all that it needs from the AUR:
+.PP
+.RS 4
+.EX
+aur\-pin\-check \-\-deps \fIfoo\fR && echo good
+.EE
+.RE
+.PP
+A line in the allowlist:
+.PP
+.RS 4
+.EX
+byobu  git+https://github.com/dustinkirkland/byobu#tag=7.17  cd6dfa0e4918573e03d9881c7750640693c2d15f
+.EE
+.RE
+.SH LIMITATIONS
+This stops a source that changes, not a maintainer who means harm. A PKGBUILD is a
+program, and can fetch or do anything when it is built. Only reading it helps.
+.SH REPORTING BUGS
+https://github.com/doug445/Satyrus\-manjaro/issues
+.PP
+If something passes that should not, see \fISECURITY.md\fR in the repository.
+.SH SEE ALSO
+\fBaurinstall\fR(8), \fBaurupdate\fR(8), \fBaur\-rebuild\-check\fR(8),
+\fBsatyrus\-manjaro\fR(7), \fBPKGBUILD\fR(5), \fBmakepkg\fR(8), \fBgit\-ls\-remote\fR(1)

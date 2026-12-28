@@ -1,0 +1,52 @@
+.\" Satyrus-manjaro - https://github.com/doug445/Satyrus-manjaro
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH AURUPDATE 8 2026-12-28 "Satyrus-manjaro" "Satyrus-manjaro Manual"
+.SH NAME
+aurupdate \- upgrade AUR packages after a check of their sources
+.SH SYNOPSIS
+\fBaurupdate\fR [\fIYAY\-OPTION\fR]...
+.br
+\fBaurupdate \-\-help\fR
+.SH DESCRIPTION
+\fBaurupdate\fR takes the place of \fByay \-Sua\fR. It asks \fByay\fR(8) which AUR
+packages have an upgrade, and runs \fBaur\-pin\-check\fR(8) on all of them and on every
+AUR package that they need. If one is refused, nothing is upgraded. Otherwise it starts
+\fByay \-Sua\fR.
+.PP
+It does not upgrade the packages from the repositories. Do that first: \fBsafeup\fR(8)
+with \fB\-\-aur\fR does both, in the right order. Run \fBaurupdate\fR as your own user,
+not with \fBsudo\fR(8).
+.SH OPTIONS
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print a help text.
+.PP
+All other options go to yay, for example \fB\-\-noconfirm\fR or \fB\-\-devel\fR. If an
+option has a value, join the two with \fB=\fR, as in \fB\-\-ignore=\fR\fIfoo\fR.
+.PP
+The name of a package is not accepted. For a single package use \fBaurinstall\fR(8).
+.SH EXIT STATUS
+.TP
+0
+There was nothing to upgrade.
+.TP
+1
+A package was refused, or yay could not find out what is pending.
+.TP
+2
+A package was named, or yay is not installed.
+.PP
+Otherwise it is the status of yay.
+.SH NOTES
+A check of the sources is not a review. The yay configuration that comes with
+\fBsatyrus\-manjaro\fR(7) shows what changed in each PKGBUILD before it is built. Read it.
+.PP
+One refused package stops the others too. To go on without it, run
+\fBaurupdate \-\-ignore=\fR\fIfoo\fR. To upgrade it all the same, read its PKGBUILD, and
+then run \fByay \-Sua\fR.
+.SH REPORTING BUGS
+https://github.com/doug445/Satyrus\-manjaro/issues
+.SH SEE ALSO
+\fBsafeup\fR(8), \fBaurinstall\fR(8), \fBaur\-pin\-check\fR(8),
+\fBsatyrus\-manjaro\fR(7), \fByay\fR(8)

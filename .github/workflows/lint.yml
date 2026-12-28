@@ -44,6 +44,20 @@ jobs:
       - name: pin/allowlist fixture test
         run: bash tests/pin-fixture-test.sh
 
+  man-pages:
+    # Every command has a page that groff and whatis can read, with every option.
+    runs-on: ubuntu-latest
+    steps:
+      # A commit, not a tag: this repository of all repositories should not build
+      # from a pointer upstream can move. v4.4.0.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: install groff + man-db
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q groff man-db
+      - name: man page test
+        run: bash tests/man-test.sh
+
   loopback:
     # Real pacman transactions against a throwaway package root on a
     # file-backed loop device. No real disk and no real package database is

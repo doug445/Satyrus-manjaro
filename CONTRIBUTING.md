@@ -57,6 +57,7 @@ Run what CI runs:
 shellcheck -S warning $(git ls-files '*.sh') bin/*
 bash tests/pin-fixture-test.sh            # expect 157 passed, 0 failed
 sudo bash tests/loopback-core-test.sh     # expect 118 passed, 0 failed
+bash tests/man-test.sh                    # expect 0 failed
 ```
 
 And, if you are on Manjaro, the suite CI cannot run:
@@ -71,6 +72,7 @@ Requirements for any patch:
 - **A test with it.** A behaviour change with no assertion covering it will be
   declined however correct it looks. `tests/pin-fixture-test.sh` needs no root
   and no network; add there if you can.
+- An option or variable that changes also changes in its page in `man/`.
 - No new runtime dependency. This suite repairs a broken package manager, so it
   cannot depend on packages installed by that package manager.
 - Comments explain **why**, not what. The existing code is dense with reasons

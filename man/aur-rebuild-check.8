@@ -1,0 +1,95 @@
+.\" Satyrus-manjaro - https://github.com/doug445/Satyrus-manjaro
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH AUR\-REBUILD\-CHECK 8 2026-12-28 "Satyrus-manjaro" "Satyrus-manjaro Manual"
+.SH NAME
+aur\-rebuild\-check \- find AUR packages that an upgrade has broken
+.SH SYNOPSIS
+\fBaur\-rebuild\-check\fR [\fB\-\-fix\fR] [\fB\-\-noconfirm\fR] [\fB\-\-no\-prompt\fR]
+[\fB\-\-quiet\fR]
+.br
+\fBaur\-rebuild\-check \-\-help\fR
+.SH DESCRIPTION
+After an upgrade of a library, or of Python or Perl, an AUR package that was built for the
+old version is still installed but may not work. \fBpacman\fR(8) does not see this.
+\fBaur\-rebuild\-check\fR looks at every installed package that is in no repository, and
+reports those with
+.IP \(bu 2
+a program or library that needs a shared library which is not there, or
+.IP \(bu 2
+files for a version of Python or Perl that is no longer installed.
+.PP
+On a terminal it then offers to rebuild them with \fByay\fR(8). Each package has to pass
+\fBaur\-pin\-check\fR(8) first. \fBsafeup\fR(8) runs this check after every upgrade.
+.PP
+The files are only read, never loaded or started. Run it as your own user.
+.SS What it reports
+.TP
+need rebuild
+The package is in the AUR, and a rebuild can repair it.
+.TP
+prebuilt
+A \fI*\-bin\fR package. A rebuild would give the same file again: wait for a new release,
+or install the library that it wants.
+.TP
+no source
+The package is not in the AUR either. If nothing requires it, it can be removed. If you
+built it yourself, build it again.
+.SH OPTIONS
+.TP
+\fB\-\-fix\fR
+Offer the rebuild, also with \fB\-\-quiet\fR.
+.TP
+\fB\-\-noconfirm\fR
+Rebuild without asking, and pass \fB\-\-noconfirm\fR on to yay. Where there is no terminal,
+use it together with \fB\-\-fix\fR.
+.TP
+\fB\-\-no\-prompt\fR
+Only report, and never ask.
+.TP
+\fB\-\-quiet\fR
+Print nothing if nothing is broken, and do not ask. For \fBcron\fR(8) and timers.
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print a help text.
+.SH ENVIRONMENT
+.TP
+\fBAUR_REBUILD_IGNORE_SONAMES\fR
+Names of libraries that may be missing, separated by spaces, for example
+\fBlibfoo.so.1\fR. \fBlibjvm.so\fR is always ignored.
+.TP
+\fBAUR_REBUILD_REPORT\fR
+A file to which a line is added for each broken package.
+.SH EXIT STATUS
+.TP
+0
+Nothing is broken, apart from packages in the ignore file.
+.TP
+1
+A package is broken, or the pin check refused a rebuild.
+.TP
+2
+Wrong usage, or the check could not run.
+.PP
+If packages were rebuilt, it is the status of yay, or 1 if another one was refused.
+.SH FILES
+.TP
+\fI~/.config/aur\-rebuild\-check/ignore\fR
+Packages that you keep although they are broken, one name per line. They are counted, but
+not reported. Lines that begin with \fB#\fR are comments. If \fBXDG_CONFIG_HOME\fR is
+set, it is used in place of \fI~/.config\fR.
+.SH EXAMPLES
+.TP
+\fBaur\-rebuild\-check\fR
+Look, and offer to rebuild.
+.TP
+\fBaur\-rebuild\-check \-\-fix \-\-noconfirm\fR
+Rebuild what can be rebuilt, from a script.
+.SH NOTES
+A file that you may not read, or that is not a valid ELF file, cannot be checked. The
+number of such files is shown.
+.SH REPORTING BUGS
+https://github.com/doug445/Satyrus\-manjaro/issues
+.SH SEE ALSO
+\fBsafeup\fR(8), \fBaur\-pin\-check\fR(8), \fBaurinstall\fR(8),
+\fBsatyrus\-manjaro\fR(7), \fByay\fR(8), \fBreadelf\fR(1), \fBld.so\fR(8)

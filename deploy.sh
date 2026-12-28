@@ -1,7 +1,7 @@
 #!/bin/bash
 # deploy.sh — install Satyrus-manjaro from this source-of-record.
 #
-# Installs any missing dependency, then mirrors files from ./bin, ./etc,
+# Installs any missing dependency, then mirrors files from ./bin, ./man, ./etc,
 # ./config and ./systemd into their deployed locations.
 #
 # Idempotent: a file that already matches is left completely alone, and a file
@@ -193,11 +193,11 @@ stat_owner() { stat -Lc '%U:%G' "$1" 2>/dev/null; }
 # A backup path that does not exist yet: two runs in one second must not leave
 # one copy. A backup never goes beside a file in an include directory: logrotate
 # parses everything in /etc/logrotate.d, and a second copy of a rule is an error
-# on every run from then on.
+# on every run from then on. mandb complains about one in a man directory.
 backup_of() {
     local dst=$1 stem n=0 path
     case "$dst" in
-        /etc/logrotate.d/*)
+        /etc/logrotate.d/*|*/man/man[1-9]/*)
             sudo mkdir -p /var/backups/satyrus-manjaro
             stem="/var/backups/satyrus-manjaro/${dst##*/}.bak-$(date +%Y%m%d-%H%M%S)" ;;
         *)  stem="$dst.bak-$(date +%Y%m%d-%H%M%S)" ;;
@@ -244,6 +244,13 @@ install_file() { # install_file <src> <dst> <mode> <owner:group> [--user]
 
 backup_then_install()      { install_file "$1" "$2" "$3" "$4"; }
 backup_then_install_user() { install_file "$1" "$2" 0644 "" --user; }
+
+install_man_pages() { # install_man_pages <man directory>
+    local p
+    for p in "$HERE"/man/*.[1-9]; do
+        backup_then_install "$p" "$1/man${p##*.}/${p##*/}" 0644 root:root
+    done
+}
 
 # ---------------------------------------------------------------------------
 # Shell aliases
@@ -366,6 +373,9 @@ for s in safeup aur-rebuild-check aur-pin-check aurinstall aurupdate remove-vers
     backup_then_install "$HERE/bin/$s" "/usr/local/bin/$s" 0755 root:root
 done
 
+say "installing the man pages..."
+install_man_pages /usr/local/share/man
+
 say "installing logrotate config..."
 backup_then_install "$HERE/etc/logrotate.d/safeup" "/etc/logrotate.d/safeup" 0644 root:root
 
@@ -392,11 +402,10 @@ say "installing yay config (user-scoped)..."
 YAY_CONF="$HOME/.config/yay/config.json"
 if [[ -f "$YAY_CONF" ]] && ! cmp -s "$HERE/config/yay/config.json" "$YAY_CONF"; then
     # This file changes how yay behaves in EVERY invocation, not just through
-    # the wrappers here: it switches off the per-package PKGBUILD diff, edit
-    # and clean menus, on the reasoning that aur-pin-check is the gate. That
-    # is a choice to make knowingly, so an existing, different config is
-    # never replaced without asking (--yes answers for you). A timestamped
-    # backup is kept either way.
+    # the wrappers here: it keeps the PKGBUILD diff menu on, and switches off
+    # the edit and clean menus. That is a choice to make knowingly, so an
+    # existing, different config is never replaced without asking (--yes
+    # answers for you). A timestamped backup is kept either way.
     say "  $YAY_CONF exists and differs from the suite's:"
     diff -u "$YAY_CONF" "$HERE/config/yay/config.json" | sed 's/^/    /' || true
     if ask "replace it with the suite's yay config?"; then
@@ -459,3 +468,4 @@ fi
 say "Verify with:"
 echo "         ls -la /usr/local/bin/{safeup,aur-*,aurinstall,aurupdate,remove-versioned-kernel}"
 echo "         systemctl --user list-timers safeup-drift-audit.timer"
+say "The manual: man satyrus-manjaro"

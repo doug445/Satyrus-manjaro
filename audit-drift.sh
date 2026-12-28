@@ -27,6 +27,10 @@ pairs=(
     "systemd/user/safeup-drift-audit.timer  $HOME/.config/systemd/user/safeup-drift-audit.timer"
 )
 
+for p in "$HERE"/man/*.[1-9]; do
+    pairs+=("man/${p##*/} /usr/local/share/man/man${p##*.}/${p##*/}")
+done
+
 # Deliberately NOT audited:
 #   etc/aur-pin-check/allowlist.conf — site-local policy. Every row records a
 #     package the operator personally vetted, so the deployed copy is SUPPOSED

@@ -1,0 +1,71 @@
+.\" Satyrus-manjaro - https://github.com/doug445/Satyrus-manjaro
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH REMOVE\-VERSIONED\-KERNEL 8 2026-12-28 "Satyrus-manjaro" "Satyrus-manjaro Manual"
+.SH NAME
+remove\-versioned\-kernel \- remove a Manjaro kernel with its headers and modules
+.SH SYNOPSIS
+\fBsudo remove\-versioned\-kernel\fR [\fB\-\-noconfirm\fR] \fBlinux\fR\fINN\fR
+.br
+\fBremove\-versioned\-kernel \-\-help\fR
+.SH DESCRIPTION
+\fBremove\-versioned\-kernel\fR removes a kernel such as \fBlinux66\fR with
+\fBpacman \-Rns\fR, in one step with
+.IP \(bu 2
+its headers, \fBlinux66\-headers\fR, and
+.IP \(bu 2
+its module packages, such as \fBlinux66\-nvidia\fR or \fBlinux66\-zfs\fR. These are the
+installed packages whose name begins with \fBlinux66\-\fR and that depend on
+\fBlinux66\fR. Another kernel, such as \fBlinux66\-rt\fR, stays.
+.PP
+It lists the packages and asks before it removes them. Afterwards it takes their names
+out of \fBIgnorePkg\fR in \fBpacman.conf\fR(5), and shows what is left of the kernel: boot
+images, module directories, DKMS modules and boot entries. The boot image itself is
+removed by the hook of \fBmkinitcpio\fR(8).
+.PP
+It refuses to remove
+.IP \(bu 2
+the kernel that is running, also if it was upgraded since the last start, and
+.IP \(bu 2
+the last kernel of this kind.
+.SH OPTIONS
+.TP
+\fB\-\-noconfirm\fR
+Do not ask. The two refusals above stay.
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print a help text. Needs no root.
+.SH EXIT STATUS
+.TP
+0
+The kernel was removed, or was not installed.
+.TP
+1
+You did not confirm, or pacman failed.
+.TP
+2
+Wrong usage, or not run as root.
+.TP
+3
+Refused: the kernel is running, or is the last one. Nothing was changed.
+.SH FILES
+.TP
+\fI/etc/pacman.conf\fR
+Only the names of the removed packages are taken out of \fBIgnorePkg\fR.
+.TP
+\fI/etc/pacman.conf.bak\-<time>\fR
+The file as it was before, if it was changed.
+.SH EXAMPLES
+See which kernels there are, and remove one:
+.PP
+.RS 4
+.EX
+pacman \-Qq | grep \-E '^linux[0\-9]+$'
+sudo remove\-versioned\-kernel linux66
+.EE
+.RE
+.SH REPORTING BUGS
+https://github.com/doug445/Satyrus\-manjaro/issues
+.SH SEE ALSO
+\fBsatyrus\-manjaro\fR(7), \fBsafeup\fR(8), \fBpacman\fR(8), \fBpacman.conf\fR(5),
+\fBmkinitcpio\fR(8), \fBdkms\fR(8)

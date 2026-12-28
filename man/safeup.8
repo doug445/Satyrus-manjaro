@@ -1,0 +1,112 @@
+.\" Satyrus-manjaro - https://github.com/doug445/Satyrus-manjaro
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH SAFEUP 8 2026-12-28 "Satyrus-manjaro" "Satyrus-manjaro Manual"
+.SH NAME
+safeup \- upgrade Manjaro without a partial upgrade
+.SH SYNOPSIS
+\fBsafeup\fR [\fB\-\-aur\fR] [\fB\-\-noconfirm\fR] [\fIPACMAN\-OPTION\fR]...
+.br
+\fBsafeup \-\-check\fR
+.br
+\fBsafeup \-\-help\fR
+.SH DESCRIPTION
+\fBsafeup\fR runs \fBpacman \-Syu\fR, with a check before and after it. Run it as your
+own user. It calls \fBsudo\fR(8) where it has to.
+.PP
+Before the upgrade it looks at the packages from foreign repositories. That is every
+repository in \fBpacman.conf\fR(5) other than \fBcore\fR, \fBextra\fR, \fBmultilib\fR and
+\fBcommunity\fR and their \fB\-testing\fR variants, for example chaotic\-aur or
+BlackArch. A foreign package is held back if it needs something that is neither
+installed nor part of the same upgrade. A package from Manjaro is never held back.
+.PP
+It then asks once, and pacman runs without further questions. A held package keeps its
+present version, and is looked at again at the next upgrade.
+.PP
+After the upgrade, \fBaur\-rebuild\-check\fR(8) looks for AUR packages that no longer
+work with the new libraries, and offers to rebuild them.
+.PP
+The check before the upgrade uses its own copy of the package databases. The real ones
+are refreshed only by the upgrade itself, so you can stop at the question and no
+partial upgrade is left waiting.
+.SH OPTIONS
+.TP
+\fB\-\-check\fR
+Show the upgrades that are pending, and which of them would be held back and why.
+It changes nothing and needs no root. It does need \fBfakeroot\fR(1).
+.TP
+\fB\-\-aur\fR
+After the upgrade, also upgrade the AUR packages with \fBaurupdate\fR(8), and rebuild
+those that the upgrade broke with \fBaurinstall\fR(8). If the upgrade failed, this is
+skipped.
+.TP
+\fB\-\-noconfirm\fR
+Do not ask before the upgrade. Rebuilds are then not offered, only reported. Needed
+where there is no terminal.
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print a help text.
+.PP
+Everything else goes to \fBpacman \-Syu\fR.
+.SH WHEN PACMAN REFUSES
+.TP
+A conflict between packages
+pacman runs again and asks, so that you can answer.
+.TP
+The upgrade breaks a dependency of an AUR package
+The upgrade is done in full, and the AUR package is named for a rebuild. Until then it
+may not start.
+.TP
+The upgrade breaks a dependency of a package from a repository
+Nothing is changed. Either a mirror is in the middle of an update, or a foreign
+repository has not caught up with Manjaro: wait, and run \fBsafeup\fR again. It says
+which of the two it is.
+.SH EXIT STATUS
+.TP
+0
+The upgrade was done. Broken AUR packages that the last check found do not change this.
+.TP
+1
+You did not confirm, there was no terminal to ask on, something could not be checked, an
+upgrade is still pending afterwards, or a rebuild failed.
+.PP
+Otherwise it is the status of pacman, or with \fB\-\-aur\fR that of
+\fBaurupdate\fR(8). With \fB\-\-check\fR:
+.TP
+0
+Upgrades are pending.
+.TP
+1
+An error. Nothing was checked.
+.TP
+2
+Nothing is pending.
+.SH ENVIRONMENT
+.TP
+\fBSAFEUP_LOG\fR
+Another file for the log.
+.SH FILES
+.TP
+\fI/var/log/safeup.log\fR
+Every package that was held back, needs a rebuild, or was found broken.
+.SH EXAMPLES
+See what an upgrade would do:
+.PP
+.RS 4
+.EX
+safeup \-\-check
+.EE
+.RE
+.PP
+Upgrade everything, the AUR packages too:
+.PP
+.RS 4
+.EX
+safeup \-\-aur
+.EE
+.RE
+.SH REPORTING BUGS
+https://github.com/doug445/Satyrus\-manjaro/issues
+.SH SEE ALSO
+\fBaurupdate\fR(8), \fBaurinstall\fR(8), \fBaur\-rebuild\-check\fR(8),
+\fBsatyrus\-manjaro\fR(7), \fBpacman\fR(8), \fBpacman.conf\fR(5)

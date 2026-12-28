@@ -1,0 +1,110 @@
+.\" Satyrus-manjaro - https://github.com/doug445/Satyrus-manjaro
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH AURINSTALL 8 2026-12-28 "Satyrus-manjaro" "Satyrus-manjaro Manual"
+.SH NAME
+aurinstall \- install AUR packages after a check of their sources
+.SH SYNOPSIS
+\fBaurinstall\fR [\fB\-\-chroot\fR|\fB\-\-no\-chroot\fR] [\fB\-\-clean\fR]
+[\fB\-\-install\fR|\fB\-\-no\-install\fR] \fIPACKAGE\fR...
+.br
+\fBaurinstall \-\-help\fR
+.SH DESCRIPTION
+\fBaurinstall\fR takes the place of \fByay \-S\fR. It first runs
+\fBaur\-pin\-check\fR(8) on the packages and on every AUR package that they need. If one
+of them is refused, nothing is built.
+.PP
+It then builds in a chroot if it can, and with \fByay\fR(8) if not. It says which, and
+why. Run it as your own user. It calls \fBsudo\fR(8) where it has to.
+.SS In a chroot
+The build runs in a clean system of the same Manjaro branch as yours, made by
+\fBchrootbuild\fR from the package \fImanjaro\-chrootbuild\fR. The result fits the
+libraries that you have, and what is needed only for the build is not installed on your
+system. AUR dependencies are built first, in the right order.
+.PP
+On a terminal it asks before the build. Answer \fBv\fR to read the PKGBUILDs. It asks
+again before it installs the result. Installed are the packages that you named and the
+AUR packages that they need to run. Anything else that was built is kept, and listed.
+.PP
+Without a terminal it builds, but installs only with \fB\-\-install\fR.
+.PP
+A chroot is not a security boundary. It does not make a hostile PKGBUILD safe.
+.SS With yay
+yay is used if
+.IP \(bu 2
+\fImanjaro\-chrootbuild\fR or \fBgit\fR(1) is not installed, or the branch is not known,
+.IP \(bu 2
+the AUR dependencies go in a circle, or are too many (see
+\fBAURINSTALL_MAX_CHAIN\fR), or
+.IP \(bu 2
+a package is named \fI*\-bin\fR. It is not compiled, so a chroot would not change the
+result.
+.SH OPTIONS
+.TP
+\fB\-\-chroot\fR
+Build in a chroot, also a \fI*\-bin\fR package. If that is not possible, stop.
+.TP
+\fB\-\-no\-chroot\fR
+Build with yay.
+.TP
+\fB\-\-clean\fR
+Make the chroot anew before the build. Has no effect with yay.
+.TP
+\fB\-\-install\fR
+Install what was built in the chroot without asking.
+.TP
+\fB\-\-no\-install\fR
+Build in the chroot, and do not install. If yay would be used, stop, because yay always
+installs.
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print a help text.
+.SH ENVIRONMENT
+.TP
+\fBAURINSTALL_MODE\fR=\fBauto\fR|\fBchroot\fR|\fByay\fR
+\fBchroot\fR is the same as \fB\-\-chroot\fR, and \fByay\fR the same as
+\fB\-\-no\-chroot\fR. Default: \fBauto\fR.
+.TP
+\fBAURINSTALL_BRANCH\fR=\fBstable\fR|\fBtesting\fR|\fBunstable\fR
+The Manjaro branch to build for. Default: that of your system, from
+\fBpacman\-mirrors \-\-get\-branch\fR.
+.TP
+\fBAURINSTALL_MAX_CHAIN\fR
+The most packages to build in one run, dependencies included. Default: 10.
+.TP
+\fBMAKEPKG_CONF\fR
+Another file in place of \fI/etc/makepkg.conf\fR, to read \fBPKGDEST\fR from.
+.SH EXIT STATUS
+.TP
+0
+The packages were installed, or built and kept.
+.TP
+1
+A package was refused, or you stopped before the build.
+.TP
+2
+Wrong usage, a chroot was asked for and is not possible, or the build failed.
+.PP
+Otherwise it is the status of yay, or of the pacman that installs the result.
+.SH FILES
+.TP
+\fI/var/lib/chrootbuild\fR
+The chroot. The first build creates it. It takes about 1.1 GiB.
+.PP
+The packages are put in \fBPKGDEST\fR if \fBmakepkg.conf\fR(5) sets it, and otherwise in
+the directory where you ran \fBaurinstall\fR.
+.SH EXAMPLES
+.TP
+\fBaurinstall\fR \fIfoo\fR
+Check, build and install a package.
+.TP
+\fBaurinstall \-\-chroot \-\-no\-install\fR \fIfoo\fR
+Build it in the chroot, and only keep the file.
+.SH NOTES
+To install a package that was refused, read its PKGBUILD, and then run
+\fByay \-S\fR \fIfoo\fR.
+.SH REPORTING BUGS
+https://github.com/doug445/Satyrus\-manjaro/issues
+.SH SEE ALSO
+\fBaur\-pin\-check\fR(8), \fBaurupdate\fR(8), \fBsatyrus\-manjaro\fR(7), \fByay\fR(8),
+\fBmakepkg\fR(8), \fBmakepkg.conf\fR(5), \fBpacman\-mirrors\fR(8)

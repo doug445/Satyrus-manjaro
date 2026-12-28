@@ -1,0 +1,138 @@
+.\" Satyrus-manjaro - https://github.com/doug445/Satyrus-manjaro
+.\" Copyright (c) 2026 William MacKinnon <spilled-bowline0j@icloud.com>
+.\" SPDX-License-Identifier: MIT
+.TH SATYRUS\-MANJARO 7 2026-12-28 "Satyrus-manjaro" "Satyrus-manjaro Manual"
+.SH NAME
+satyrus\-manjaro \- use the AUR on Manjaro without breaking the system
+.SH DESCRIPTION
+\fBSatyrus\-manjaro\fR is a set of commands around \fBpacman\fR(8) and \fByay\fR(8).
+They stop the three things that usually break a Manjaro system with AUR packages:
+.TP
+A partial upgrade
+Manjaro is about two weeks behind Arch. A repository that follows Arch, such as
+chaotic\-aur or BlackArch, already needs libraries that Manjaro does not have yet.
+\fBsafeup\fR(8) holds such packages back until it does.
+.TP
+A package built against an old library
+When Manjaro catches up, AUR packages built against the old library stop working, and
+pacman does not notice. \fBaur\-rebuild\-check\fR(8) finds them.
+.TP
+A source that can change
+A PKGBUILD may download something with no fixed revision and no checksum. What was
+reviewed last week is then not what is built today. \fBaur\-pin\-check\fR(8) refuses it.
+.SH COMMANDS
+.TP
+\fBsafeup\fR(8)
+Upgrade the system, in place of \fBpacman \-Syu\fR. Start here.
+.TP
+\fBaurinstall\fR(8)
+Install from the AUR, in place of \fByay \-S\fR.
+.TP
+\fBaurupdate\fR(8)
+Upgrade the AUR packages, in place of \fByay \-Sua\fR.
+.TP
+\fBaur\-rebuild\-check\fR(8)
+Find the AUR packages that need a rebuild.
+.TP
+\fBaur\-pin\-check\fR(8)
+Check the sources of AUR packages. The other commands run it.
+.TP
+\fBremove\-versioned\-kernel\fR(8)
+Remove a kernel such as \fBlinux66\fR with everything that belongs to it.
+.SH WHAT IS NOT CHECKED
+The checks are in these commands and nowhere else. \fBpacman \-Syu\fR, \fByay \-S\fR,
+\fByay \-Syu\fR and Pamac work as before, and none of them is checked. That is
+intended: to go around a check, run the real command.
+.PP
+A pinned source is not a safe one. The checks prove that you build what you reviewed,
+not that it is harmless. Read the PKGBUILD.
+.SH INSTALLATION
+.RS 4
+.EX
+git clone https://github.com/doug445/Satyrus\-manjaro.git
+cd Satyrus\-manjaro
+\&./deploy.sh
+.EE
+.RE
+.PP
+Run \fBdeploy.sh\fR as your own user. It calls \fBsudo\fR(8) where it has to. It installs
+what is missing, the commands, these pages, a \fBlogrotate\fR(8) rule and the monthly
+drift audit, and offers a configuration for yay and the aliases below. Run it again to
+update. A file that is already right is left alone, and one that is replaced is backed
+up first.
+.TP
+\fB\-\-yes\fR, \fB\-y\fR
+Answer yes to every question. This includes replacing your yay configuration, adding
+the aliases, and building yay from the AUR if no repository has it.
+.TP
+\fB\-\-skip\-deps\fR
+Do not look for missing packages.
+.TP
+\fB\-\-deps\-only\fR
+Install the missing packages, and stop.
+.TP
+\fB\-\-with\-test\-deps\fR
+Also install what the tests need.
+.TP
+\fB\-\-aliases\fR
+Add the aliases without asking.
+.TP
+\fB\-\-no\-aliases\fR
+Do not add the aliases, and do not ask.
+.TP
+\fB\-\-aliases\-only\fR
+Offer the aliases and do nothing else. Needs no root.
+.TP
+\fB\-\-help\fR, \fB\-h\fR
+Print a help text.
+.SH ALIASES
+For \fBbash\fR, \fBzsh\fR, \fBfish\fR, \fBksh\fR, \fBtcsh\fR and \fBnushell\fR:
+.TP
+\fBpupdate\fR
+\fBsafeup\fR
+.TP
+\fByinstall\fR
+\fBaurinstall\fR
+.TP
+\fByupdate\fR
+\fBsafeup \-\-aur\fR
+.PP
+A name that you already use stays yours. The others are in a marked block in the
+configuration file of the shell. Delete the block to remove them.
+.SH DRIFT AUDIT
+Once a month, a timer of your user runs \fBaudit\-drift.sh\fR from the directory where you
+ran \fBdeploy.sh\fR. It compares the installed files with the ones there, and shows a
+notification if they differ. It changes nothing. Keep that directory. The exit status is
+0 if all is equal, 1 if a file differs, and 2 if one is missing.
+.SH FILES
+.TP
+\fI/etc/aur\-pin\-check/allowlist.conf\fR
+tags that you have reviewed, see \fBaur\-pin\-check\fR(8)
+.TP
+\fI~/.config/aur\-rebuild\-check/ignore\fR
+broken packages that you keep, see \fBaur\-rebuild\-check\fR(8)
+.TP
+\fI/var/log/safeup.log\fR
+what was held back, and what needs a rebuild
+.TP
+\fI/etc/logrotate.d/safeup\fR
+rotates that log every month, and keeps 6
+.TP
+\fI~/.config/yay/config.json\fR
+the configuration for yay: it shows what changed in a PKGBUILD before it builds
+.TP
+\fI~/.config/systemd/user/safeup\-drift\-audit.timer\fR
+the monthly drift audit
+.TP
+\fI/var/backups/satyrus\-manjaro/\fR
+older versions of the logrotate rule and of these pages. Of any other file, the older
+version is next to it, as \fI<file>.bak\-<time>\fR.
+.SH REPORTING BUGS
+https://github.com/doug445/Satyrus\-manjaro/issues
+.PP
+Security problems: see \fISECURITY.md\fR in the repository.
+.SH SEE ALSO
+\fBpacman\fR(8), \fByay\fR(8), \fBmakepkg\fR(8), \fBPKGBUILD\fR(5),
+\fBpacman\-mirrors\fR(8)
+.PP
+\fIREADME.md\fR and \fIAUDIT.md\fR in the repository

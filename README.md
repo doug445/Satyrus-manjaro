@@ -62,8 +62,8 @@ cd Satyrus-manjaro
 
 `deploy.sh` installs any missing dependency (asking first; a package your
 repositories do not carry is skipped with a warning, not fatal), copies the six
-tools into `/usr/local/bin`, installs the logrotate rule and the monthly
-drift-audit timer, and stops. It also offers a yay config that keeps yay's
+tools into `/usr/local/bin`, installs their man pages, the logrotate rule and the
+monthly drift-audit timer, and stops. It also offers a yay config that keeps yay's
 PKGBUILD diff menu on — a pin proves *which* source builds, only reading it
 tells you what it does — and switches off the edit and clean menus. It never
 replaces an existing config without showing the diff and asking. Last, it offers
@@ -81,6 +81,9 @@ aurinstall <pkg>       # yay -S, with the pin-check gate — built in a chroot w
 aurupdate              # yay -Sua, with the pin-check gate
 aur-rebuild-check      # what is broken after a library or python bump; on a terminal it offers the rebuild
 ```
+
+Every command has a man page: start with `man satyrus-manjaro`, or read one
+without installing anything, with `man ./man/safeup.8`.
 
 > **The protection is in the wrappers, and only there.** `pacman -Syu`,
 > `yay -S`, `yay -Syu` and Pamac all still work after you install this, and
@@ -512,14 +515,16 @@ packages installed by that package manager.
 
 ## Testing
 
-Three suites. Two are hermetic — 275 assertions, run in CI on every push. The
-third is the opposite on purpose: it runs on a real Manjaro install.
+Four suites. Two are hermetic — 275 assertions, run in CI on every push. The
+third is the opposite on purpose: it runs on a real Manjaro install. A fourth,
+small one checks the man pages, also on every push, and is not in that count.
 
 ```bash
 bash tests/pin-fixture-test.sh            # 157 assertions — no root, no disk, no network
 sudo bash tests/loopback-core-test.sh     # 118 assertions — root; touches no real disk
 bash tests/manjaro-integration-test.sh    # 12 assertions — Manjaro only; no root, changes nothing
 bash tests/manjaro-integration-test.sh --build   # 15 — adds one real chroot build (sudo)
+bash tests/man-test.sh                    # the man pages — no root; needs groff and man-db
 shellcheck -S warning $(git ls-files '*.sh') bin/*
 ```
 
@@ -570,6 +575,10 @@ in March 2026), and a stale image would test a Manjaro months out of date. Run
 it on a Manjaro install before a release. It refuses to run anywhere else,
 rather than skipping its way to "0 failed".
 
+**`tests/man-test.sh`** holds the man pages to the scripts: every command has a
+page, every page names every option and variable its command takes, and
+`deploy.sh` installs them all.
+
 A check that cannot run in a given environment is reported as `SKIP` and is
 never counted as a pass. A silent pass is the one outcome these suites exist to
 prevent.
@@ -587,12 +596,13 @@ Satyrus-manjaro/
 │   ├── aurinstall                    yay -S + gate
 │   ├── aurupdate                     yay -Sua + gate
 │   └── remove-versioned-kernel       kernel eviction with guards
+├── man/                              → /usr/local/share/man/ (one page per command, and an overview)
 ├── etc/
 │   ├── logrotate.d/safeup            → /etc/logrotate.d/safeup
 │   └── aur-pin-check/allowlist.conf  → /etc/aur-pin-check/ (never overwritten)
 ├── config/yay/config.json            → ~/.config/yay/config.json (asked before replacing)
 ├── systemd/user/                     → ~/.config/systemd/user/ (monthly drift audit)
-├── tests/                            the three suites above
+├── tests/                            the suites above
 ├── docs/WHY.md                       the case against Manjaro's release model
 ├── AUDIT.md                          the audits: method, findings, what is left
 ├── audit-drift.sh                    run in place — never deployed
