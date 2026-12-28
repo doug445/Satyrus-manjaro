@@ -1,6 +1,6 @@
 # Contributing
 
-**Satyrus-manjaro 2.0.0**
+**Satyrus-manjaro 2.2.0**
 
 This project gates what gets installed on your machine. Every added code path is
 a path that can wave something through, and there is one maintainer to be sure

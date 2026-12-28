@@ -1,6 +1,6 @@
 # Security Policy
 
-**Satyrus-manjaro 2.1.0**
+**Satyrus-manjaro 2.2.0**
  
 ## Supported Versions
 
